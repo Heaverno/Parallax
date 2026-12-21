@@ -62,6 +62,23 @@ internal readonly record struct ShoulderPath(Vector3 Start, Vector3 End)
     }
 }
 
+internal readonly record struct ShoulderFraming(ShoulderPath Foot, ShoulderPath Mounted, float MountWeight)
+{
+    internal Vector3 Start => Vector3.Lerp(Foot.Start, Mounted.Start, MountWeight);
+
+    internal Vector2 Travel(float depth)
+    {
+        var delta = Vector3.Lerp(Foot.At(depth), Mounted.At(depth), MountWeight) - Start;
+        return new Vector2(delta.X, delta.Y);
+    }
+
+    // Only the movement since the pivot query is outstanding. Shift the
+    // finished eye and aim equally so the orbit direction stays unchanged.
+    internal Vector3 RemainingTravel(Vector2 applied, float depth, float yaw, float blend) =>
+        Vector3.Transform(new Vector3((Travel(depth) - applied) * blend, 0),
+            Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw));
+}
+
 // The native camera keeps the orbit, pitch and collision response. This rig
 // describes only a displacement of its target and a bounded movement lag.
 internal sealed class ShoulderRig

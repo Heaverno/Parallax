@@ -1,3 +1,8 @@
+# Parallax Shoulder Framing 1.0.0.3 · 2026-12-21
+
+- 修复滚轮缩放时横向和高度偏移抢先跳到目标位置的问题。步行和骑乘共用游戏的缩放插值进度，切换至越肩途中也可以平滑滚动。沿用已有的终点和预设。
+- Shoulder framing follows the native interpolated distance on foot and mounted. Scrolling during shoulder entry also preserves native zoom smoothing. Existing endpoints and presets are unchanged.
+
 # Parallax Shoulder Framing 1.0.0.2 · 2026-12-21
 
 - 移除百分比滑块。新增 XYZ 终点偏移、可拖动的终点和「自动计算横向构图」。滚轮沿两点之间的直线移动。偏移默认为零。
