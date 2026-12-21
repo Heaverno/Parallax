@@ -37,9 +37,16 @@ public partial class MainWindow
         Card("肩位与距离", () =>
         {
             DrawFramingPlot(p, d, riding ? 2 : 1, riding ? -1.5f : -.6f, riding ? 2 : .8f, riding);
+            Slider("缩放时保持横向构图", ref p.FramingPercent, 0, 100, d.FramingPercent, "%.0f%%",
+                help: "100% 让肩位随距离等比变化，0% 固定肩位。肩位数值以步行 2.2 米、骑乘 3.5 米为准，实际偏移最多 2 米。");
             WheelRange(p, d);
             if (Config.HoverDemosEnabled && hoverDemo.Inline(riding)) DrawFramingDemo(p, d, riding);
-        }, () => { p.Side = d.Side; p.Height = d.Height; p.MinDistance = d.MinDistance; p.MaxDistance = d.MaxDistance; p.Distance = d.Distance; },
+        }, () =>
+        {
+            p.Side = d.Side; p.Height = d.Height; p.Distance = d.Distance;
+            p.MinDistance = d.MinDistance; p.MaxDistance = d.MaxDistance;
+            p.FramingPercent = d.FramingPercent;
+        },
         "越肩时用滚轮在区间内拉近或拉远，下次进入时沿用上次的距离。两个值相同可固定距离，靠墙时镜头仍会自动收近。", demo: DemoGroup.Framing);
     }
 

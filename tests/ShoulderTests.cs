@@ -6,6 +6,22 @@ internal static partial class Program
     private static void TestShoulder()
     {
         TestShoulderZoom();
+        foreach (var riding in new[] { false, true })
+        {
+            var profile = riding ? ShoulderProfile.Riding() : new ShoulderProfile();
+            var reference = profile.Distance;
+            var ratio = profile.Side / reference;
+            foreach (var depth in new[] { profile.MinDistance, reference, profile.MaxDistance })
+            {
+                profile.Distance = depth; // Wheel memory changes at every step.
+                Check(Near(profile.SideAt(depth, riding) / depth, ratio), "Stable projected shoulder position");
+            }
+            profile.Side *= -1;
+            profile.FramingPercent = 50;
+            Check(Near(profile.SideAt(reference / 2, riding), profile.Side * .75f), "Partial framing on left shoulder");
+            profile.FramingPercent = 0;
+            Check(Near(profile.SideAt(profile.MaxDistance, riding), profile.Side), "Original fixed shoulder offset");
+        }
         TestShoulderCombat();
         TestShoulderSpeedZoom();
         TestSpeedZoomTransitions();

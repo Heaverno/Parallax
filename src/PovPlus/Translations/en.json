@@ -74,6 +74,8 @@
   "肩位": "Shoulder",
   "基础距离": "Base distance",
   "滚轮范围": "Wheel range",
+  "缩放时保持横向构图": "Keep horizontal framing on zoom",
+  "100% 让肩位随距离等比变化，0% 固定肩位。肩位数值以步行 2.2 米、骑乘 3.5 米为准，实际偏移最多 2 米。": "At 100%, side offset scales with zoom. At 0%, it stays fixed. Shoulder offset is measured at 2.2 m on foot or 3.5 m mounted and capped at 2 m.",
   "构图": "Framing",
   "运动": "Motion",
   "战斗": "Combat",

@@ -1,3 +1,8 @@
+# Parallax Shoulder Framing 1.0.0.1 · 2026-12-21
+
+- 步行、骑乘分别支持缩放时保持横向构图，默认 100%。滑块归零恢复原版轨迹。构图预览同步显示缩放路径，预设保存各自的补偿比例。
+- Independent on-foot and mounted zoom compensation, adjustable from the original fixed offset (0%) to proportional framing (100%, default). The preview shows the zoom path. Presets store both settings.
+
 # Parallax 1.0
 
 - 低头可见自己的身体，越肩自由观察；可分别调整步行、战斗、骑乘和飞行镜头，保存并分享预设。<br>

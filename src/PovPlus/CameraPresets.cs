@@ -46,6 +46,7 @@ internal static class CameraPresets
             nameof(Configuration.FirstPersonReduceSelfVfx), nameof(Configuration.FirstPersonVfxRadius), nameof(Configuration.FirstPersonVfxOpacity),
             nameof(Configuration.ShoulderCycleEnabled), nameof(Configuration.PerspectiveTransitionSeconds),
             nameof(Configuration.ShoulderSide), nameof(Configuration.ShoulderHeight), nameof(Configuration.ShoulderDistance),
+            nameof(Configuration.ShoulderFramingPercent),
             nameof(Configuration.ShoulderMinDistance), nameof(Configuration.ShoulderMaxDistance), nameof(Configuration.ShoulderSpeedZoomEnabled),
             nameof(Configuration.ShoulderSpeedZoomDistance), nameof(Configuration.ShoulderSpeedZoomEnterSeconds),
             nameof(Configuration.ShoulderSpeedZoomExitSeconds), nameof(Configuration.ShoulderLag), nameof(Configuration.ShoulderMaxLag),
@@ -105,6 +106,8 @@ internal static class CameraPresets
         config.CameraNearPlane = NearPlanePatch.Sanitize(config.CameraNearPlane);
         config.PerspectiveTransitionSeconds = ShoulderPerspectiveBlend.SanitizeDuration(config.PerspectiveTransitionSeconds);
         config.ShoulderFlightWeatherPercent = ShoulderRig.Bound(config.ShoulderFlightWeatherPercent, 0, 100, 0);
+        config.ShoulderFramingPercent = ShoulderRig.Bound(config.ShoulderFramingPercent, 0, 100, 100);
+        config.MountedShoulder.FramingPercent = ShoulderRig.Bound(config.MountedShoulder.FramingPercent, 0, 100, 100);
         config.Settings_YawSmoothing = Math.Clamp(config.Settings_YawSmoothing, 0, 100);
         config.Settings_PitchSmoothing = Math.Clamp(config.Settings_PitchSmoothing, 0, 100);
         config.Settings_RollSmoothing = Math.Clamp(config.Settings_RollSmoothing, 0, 100);

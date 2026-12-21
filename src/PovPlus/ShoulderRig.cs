@@ -6,6 +6,21 @@ namespace PovPlus;
 [Serializable]
 public sealed class ShoulderProfile
 {
+    internal const float RidingDistance = 3.5f;
+    public float FramingPercent = 100;
+
+    // At fixed FoV, horizontal screen displacement is proportional to side / depth.
+    // Distance is the wheel's mutable memory, so use a fixed reference for each rig.
+    internal float SideScale(float distance, bool riding)
+    {
+        var reference = riding ? RidingDistance : ShoulderRig.DefaultDistance;
+        var depth = float.IsFinite(distance) ? Math.Max(ShoulderZoom.SliderMin, distance) : reference;
+        return float.Lerp(1, depth / reference, ShoulderRig.Bound(FramingPercent, 0, 100, 100) / 100);
+    }
+
+    internal float SideAt(float distance, bool riding) =>
+        Math.Clamp(ShoulderRig.Bound(Side, -2, 2, ShoulderRig.DefaultSide) * SideScale(distance, riding), -2, 2);
+
     public float Side = ShoulderRig.DefaultSide, Height = ShoulderRig.DefaultHeight;
     public float Distance = ShoulderRig.DefaultDistance, MinDistance = ShoulderZoom.DefaultMin, MaxDistance = ShoulderZoom.DefaultMax;
     public bool SpeedZoomEnabled;
@@ -18,7 +33,7 @@ public sealed class ShoulderProfile
 
     internal static ShoulderProfile Riding() => new()
     {
-        Side = 0.75f, Height = 0.25f, Distance = 3.5f, MinDistance = 1.5f, MaxDistance = 7,
+        Side = 0.75f, Height = 0.25f, Distance = RidingDistance, MinDistance = 1.5f, MaxDistance = 7,
         Lag = 0.25f, MaxLag = 0.35f
     };
 }

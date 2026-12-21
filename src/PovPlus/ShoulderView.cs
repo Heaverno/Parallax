@@ -572,8 +572,12 @@ internal sealed unsafe class ShoulderView : IDisposable
                 }
                 *position = Vector3.Lerp(*position, anchor, blend);
             }
+            // Use this frame's zoom, including wheel, speed and combat distance changes.
+            // Keep intentional lateral motion separate and let the existing collision guard run last.
+            var depth = camera->currentZoom;
+            var side = float.Lerp(foot.SideAt(depth, false), mounted.SideAt(depth, true), mountWeight);
             var offset = blend * rig.Offset(camera->currentHRotation,
-                float.Lerp(Config.ShoulderSide, mounted.Side, mountWeight), float.Lerp(Config.ShoulderHeight, mounted.Height, mountWeight),
+                side, float.Lerp(foot.Height, mounted.Height, mountWeight),
                 new Vector2(combatOffset.X, combatOffset.Y) + flight.Sway);
             offset.Y += blend * (1 - mountWeight) * walkHeightCorrection;
             var length = offset.Length();

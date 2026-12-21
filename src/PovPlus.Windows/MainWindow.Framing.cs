@@ -66,14 +66,16 @@ public partial class MainWindow
             previewYaw = MathF.IEEERemainder(orbitStart.X + mouseDelta.X / em * .085f, MathF.Tau);
             previewPitch = Math.Clamp(orbitStart.Y + mouseDelta.Y / em * .06f, .28f, 1.05f);
         }
-        var scene = new FramingScene(start, plotSize, em, previewYaw, previewPitch, sideLimit,
+        var plotLimit = Math.Max(sideLimit, Math.Min(2f, sideLimit * profile.SideScale(far, riding)));
+        var scene = new FramingScene(start, plotSize, em, previewYaw, previewPitch, plotLimit,
             anchorHeight + minHeight, anchorHeight + maxHeight, near, far, riding);
         demoScene = scene;
         demoPlotMin = start;
         demoPlotMax = start + plotSize;
         hoverDemo.FramingBottom = demoPlotMax.Y;
         demoPlotFrame = ImGui.GetFrameCount();
-        var camera = scene.Project(value + new Vector3(0, anchorHeight, 0));
+        Vector3 PositionAt(float z) => new(profile.SideAt(z, riding), anchorHeight + value.Y, z);
+        var camera = scene.Project(PositionAt(value.Z));
         var overPlot = ImGui.IsItemHovered() && mouse.X < start.X + plotSize.X;
         var overCamera = overPlot && Vector2.Distance(mouse, camera) <= .75f * em;
         var hoverAxis = cameraSelected && overPlot && !overCamera ? HitAxis(scene, camera, mouse, em) : -1;
@@ -84,6 +86,7 @@ public partial class MainWindow
             {
                 dragAxis = hoverAxis;
                 grabBasis = scene.Basis(dragAxis);
+                if (dragAxis == 0) grabBasis *= profile.SideScale(value.Z, riding);
                 grabValue = value[dragAxis];
             }
             else if (overCamera)
@@ -112,7 +115,7 @@ public partial class MainWindow
             }
             framingDirty |= next != before;
             value[dragAxis] = next;
-            camera = scene.Project(value + new Vector3(0, anchorHeight, 0));
+            camera = scene.Project(PositionAt(value.Z));
         }
         if (dragAxis >= 0 || orbiting || hoverAxis >= 0) ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeAll);
         else if (overCamera) ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
@@ -120,21 +123,28 @@ public partial class MainWindow
         var draw = ImGui.GetWindowDrawList();
         draw.AddRectFilled(start, start + plotSize, SettingsTheme.Surface, .45f * em);
         draw.PushClipRect(start, start + plotSize, true);
-        if (visible) scene.DrawStage(draw, sideLimit, near, far, riding);
-        var ground = scene.Project(new(value.X, 0, value.Z));
+        if (visible) scene.DrawStage(draw, plotLimit, near, far, riding);
+        var ground = scene.Project(new(profile.SideAt(value.Z, riding), 0, value.Z));
         draw.AddLine(camera, ground, SettingsTheme.Track, .09f * em);
         draw.AddCircleFilled(ground, .16f * em, SettingsTheme.Gold, 16);
-        var zNear = scene.Project(new(value.X, anchorHeight + value.Y, near));
-        var zFar = scene.Project(new(value.X, anchorHeight + value.Y, far));
-        draw.AddLine(zNear, zFar, 0x9863482c, .30f * em);
+        var zNear = scene.Project(PositionAt(near));
+        var zFar = scene.Project(PositionAt(far));
+        // Include the bend when a wide shoulder reaches the lateral limit.
+        var last = zNear;
+        for (int i = 1; i <= 16; ++i)
+        {
+            var point = scene.Project(PositionAt(float.Lerp(near, far, i / 16f)));
+            draw.AddLine(last, point, 0x9863482c, .30f * em);
+            last = point;
+        }
         var tick = new Vector2(0, .28f * em);
         draw.AddLine(zNear - tick, zNear + tick, FramingScene.AxisZ, .10f * em);
         draw.AddLine(zFar - tick, zFar + tick, FramingScene.AxisZ, .10f * em);
         if (!riding && previewCombat)
         {
             var combat = Config.CombatShoulder;
-            var shift = new Vector3(combat.Side, combat.Height, combat.Distance);
-            var ghost = scene.Project(value + new Vector3(0, anchorHeight, 0) + shift);
+            var combatDepth = ShoulderZoom.PhysicalDistance(value.Z, combat.Distance);
+            var ghost = scene.Project(PositionAt(combatDepth) + new Vector3(combat.Side, combat.Height, 0));
             DrawCombatGhost(draw, camera, ghost, em);
         }
         DrawCamera(draw, scene, camera, em, cameraSelected || overCamera);
@@ -194,7 +204,7 @@ public partial class MainWindow
         float phase = (float)(hoverDemo.Seconds % 2.6 / 2.6);
         int axis = focus switch { DemoPart.X => 0, DemoPart.Y => 1, DemoPart.All => (int)(hoverDemo.Seconds / 2.6) % 3, _ => 2 };
         float anchor = riding ? 2.12f : 1.55f;
-        var basis = new Vector3(profile.Side, anchor + profile.Height, profile.Distance);
+        var basis = new Vector3(profile.SideAt(profile.Distance, riding), anchor + profile.Height, profile.Distance);
         var start = basis;
         var end = basis;
         var (near, far) = ShoulderZoom.Range(profile.MinDistance, profile.MaxDistance);
@@ -207,12 +217,19 @@ public partial class MainWindow
             start[axis] -= .18f;
             end[axis] += .18f;
         }
+        if (axis == 2)
+        {
+            start.X = profile.SideAt(start.Z, riding);
+            end.X = profile.SideAt(end.Z, riding);
+        }
         var ghost = new Vector3(defaults.Side, anchor + defaults.Height, defaults.Distance);
         var draw = ImGui.GetWindowDrawList();
         var em = SettingsUi.Em;
         var a = demoScene.Project(start);
         var b = demoScene.Project(end);
-        var moving = Vector2.Lerp(a, b, DemoCanvas.Pulse(phase));
+        var sample = Vector3.Lerp(start, end, DemoCanvas.Pulse(phase));
+        if (axis == 2) sample.X = profile.SideAt(sample.Z, riding);
+        var moving = demoScene.Project(sample);
         var color = FramingScene.AxisColor(axis);
         draw.PushClipRect(demoPlotMin, demoPlotMax, true);
         draw.AddCircle(demoScene.Project(ghost), .72f * em, SettingsTheme.Ghost, 24, 1.5f);

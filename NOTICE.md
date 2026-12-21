@@ -1,5 +1,9 @@
 # Credits / 署名
 
+**Parallax Shoulder Framing, 2026-12-21** · 基于 pascalial98-hue 的 [Parallax 1.0.0.0](https://github.com/pascalial98-hue/Parallax/tree/9fadadae3f11694643f3fef12d56368713f0b9cd) 修改。此分支新增越肩缩放横向构图补偿、独立的步行和骑乘设置、轨迹预览与测试。沿用 AGPL-3.0-or-later，保留以下上游署名。
+
+This independent fork modifies [Parallax](https://github.com/pascalial98-hue/Parallax) by pascalial98-hue. Changes dated 2026-12-21 add zoom-dependent shoulder framing, per-profile controls, trajectory preview and tests. Distributed under AGPL-3.0-or-later. Original notices follow.
+
 Parallax — pascalial98-hue, 2026-12-07. Based on [POV+](https://github.com/TiraesiascenGraven/POVPlus) by Tiraesias (TiraesiascenGraven), via [POV+ Enhanced 1.8.4.0](https://github.com/pascalial98-hue/POVPlus/releases/tag/v1.8.4.0). Licensed under [AGPL-3.0-or-later](LICENSE.md).
 
 The source baseline was recovered from the public POV+ Beta 1.5.2.2 assembly. The inherited Hypostasis and ImGui helpers retain their names and source notices. Enhanced modifications of 2026-11-08 and 2026-11-11 include camera behavior, compatibility and viewpoint calibration.
