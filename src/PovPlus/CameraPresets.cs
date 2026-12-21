@@ -46,7 +46,7 @@ internal static class CameraPresets
             nameof(Configuration.FirstPersonReduceSelfVfx), nameof(Configuration.FirstPersonVfxRadius), nameof(Configuration.FirstPersonVfxOpacity),
             nameof(Configuration.ShoulderCycleEnabled), nameof(Configuration.PerspectiveTransitionSeconds),
             nameof(Configuration.ShoulderSide), nameof(Configuration.ShoulderHeight), nameof(Configuration.ShoulderDistance),
-            nameof(Configuration.ShoulderFramingPercent),
+            nameof(Configuration.ShoulderEndOffsetX), nameof(Configuration.ShoulderEndOffsetY), nameof(Configuration.ShoulderEndOffsetZ),
             nameof(Configuration.ShoulderMinDistance), nameof(Configuration.ShoulderMaxDistance), nameof(Configuration.ShoulderSpeedZoomEnabled),
             nameof(Configuration.ShoulderSpeedZoomDistance), nameof(Configuration.ShoulderSpeedZoomEnterSeconds),
             nameof(Configuration.ShoulderSpeedZoomExitSeconds), nameof(Configuration.ShoulderLag), nameof(Configuration.ShoulderMaxLag),
@@ -93,6 +93,13 @@ internal static class CameraPresets
             settings[nameof(Configuration.PerspectiveTransitionSeconds)] ??=
                 legacyTime.Value<float>() == 0 ? 0 : ShoulderPerspectiveBlend.DefaultDuration;
         }
+        // The preliminary percentage setting did not encode user-editable endpoints.
+        if (settings["ShoulderFramingPercent"] != null || (settings["MountedShoulder"] as JObject)?["FramingPercent"] != null)
+        {
+            settings = (JObject)settings.DeepClone();
+            settings.Remove("ShoulderFramingPercent");
+            (settings["MountedShoulder"] as JObject)?.Remove("FramingPercent");
+        }
         var defaults = Capture(new Configuration());
         if (!settings.HasValues || !MatchesShape(settings, defaults))
             throw new InvalidDataException("Invalid camera settings.");
@@ -106,8 +113,6 @@ internal static class CameraPresets
         config.CameraNearPlane = NearPlanePatch.Sanitize(config.CameraNearPlane);
         config.PerspectiveTransitionSeconds = ShoulderPerspectiveBlend.SanitizeDuration(config.PerspectiveTransitionSeconds);
         config.ShoulderFlightWeatherPercent = ShoulderRig.Bound(config.ShoulderFlightWeatherPercent, 0, 100, 0);
-        config.ShoulderFramingPercent = ShoulderRig.Bound(config.ShoulderFramingPercent, 0, 100, 100);
-        config.MountedShoulder.FramingPercent = ShoulderRig.Bound(config.MountedShoulder.FramingPercent, 0, 100, 100);
         config.Settings_YawSmoothing = Math.Clamp(config.Settings_YawSmoothing, 0, 100);
         config.Settings_PitchSmoothing = Math.Clamp(config.Settings_PitchSmoothing, 0, 100);
         config.Settings_RollSmoothing = Math.Clamp(config.Settings_RollSmoothing, 0, 100);

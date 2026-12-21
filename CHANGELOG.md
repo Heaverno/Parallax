@@ -1,3 +1,8 @@
+# Parallax Shoulder Framing 1.0.0.2 · 2026-12-21
+
+- 移除百分比滑块。新增 XYZ 终点偏移、可拖动的终点和「自动计算横向构图」。滚轮沿两点之间的直线移动。偏移默认为零。
+- Replaced percentage compensation with an editable XYZ endpoint, a straight zoom path and one-click horizontal framing. Offsets default to zero.
+
 # Parallax Shoulder Framing 1.0.0.1 · 2026-12-21
 
 - 步行、骑乘分别支持缩放时保持横向构图，默认 100%。滑块归零恢复原版轨迹。构图预览同步显示缩放路径，预设保存各自的补偿比例。

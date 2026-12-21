@@ -24,15 +24,11 @@ internal readonly partial struct DemoCanvas
     {
         var profile = c.WalkingShoulder;
         var combat = c.CombatShoulder;
-        Vector3 Pose(float side, float height, float distance)
-        {
-            var depth = ShoulderZoom.PhysicalDistance(profile.Distance, distance);
-            return new(profile.SideAt(depth, false) + side, 1.55f + profile.Height + height, depth);
-        }
-        var basis = Pose(0, 0, 0);
-        var target = Pose(combat.Side, combat.Height, combat.Distance);
-        var delta = target - basis;
-        var factory = Pose(0, ShoulderCombatSettings.DefaultHeight, ShoulderCombatSettings.DefaultDistance);
+        var basis = profile.Path.At(profile.Distance);
+        basis.Y += 1.55f;
+        var delta = new Vector3(combat.Side, combat.Height, combat.Distance);
+        var target = basis + delta;
+        var factory = basis + new Vector3(0, ShoulderCombatSettings.DefaultHeight, ShoulderCombatSettings.DefaultDistance);
         float near = Math.Min(basis.Z, Math.Min(target.Z, factory.Z));
         float far = Math.Max(basis.Z, Math.Max(target.Z, factory.Z));
         var scene = new FramingScene(origin, size, 5 * scale, .73f, .46f,

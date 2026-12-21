@@ -6,21 +6,24 @@ internal static partial class Program
     private static void TestShoulder()
     {
         TestShoulderZoom();
-        foreach (var riding in new[] { false, true })
+        foreach (var profile in new[] { new ShoulderProfile(), ShoulderProfile.Riding() })
         {
-            var profile = riding ? ShoulderProfile.Riding() : new ShoulderProfile();
-            var reference = profile.Distance;
-            var ratio = profile.Side / reference;
-            foreach (var depth in new[] { profile.MinDistance, reference, profile.MaxDistance })
-            {
-                profile.Distance = depth; // Wheel memory changes at every step.
-                Check(Near(profile.SideAt(depth, riding) / depth, ratio), "Stable projected shoulder position");
-            }
-            profile.Side *= -1;
-            profile.FramingPercent = 50;
-            Check(Near(profile.SideAt(reference / 2, riding), profile.Side * .75f), "Partial framing on left shoulder");
-            profile.FramingPercent = 0;
-            Check(Near(profile.SideAt(profile.MaxDistance, riding), profile.Side), "Original fixed shoulder offset");
+            var original = profile.Path;
+            Check(original.Start.X == original.End.X && original.End.Z == profile.MaxDistance, "Zero offset keeps upstream zoom");
+            profile.EndOffsetX = -.25f;
+            profile.EndOffsetY = .4f;
+            profile.EndOffsetZ = .5f;
+            var path = profile.Path;
+            Check(path.Start == original.Start && path.End == original.End + new Vector3(-.25f, .4f, .5f), "Relative XYZ endpoint");
+            Check(Vector3.Distance(path.At((path.Start.Z + path.End.Z) / 2), (path.Start + path.End) / 2) < .0001f, "Linear XYZ travel");
+            profile.Side = -profile.Side;
+            profile.MatchHorizontalFraming();
+            path = profile.Path;
+            Check(profile.EndOffsetY == .4f && profile.EndOffsetZ == .5f, "Auto edits only X");
+            foreach (var z in new[] { path.Start.Z, (path.Start.Z + path.End.Z) / 2, path.End.Z })
+                Check(Near(path.At(z).X / z, path.Start.X / path.Start.Z), "Stable horizontal framing on the left");
+            profile.EndOffsetZ = -10;
+            Check(profile.Path.At(5) == profile.Path.Start, "Zero travel stays at the start");
         }
         TestShoulderCombat();
         TestShoulderSpeedZoom();

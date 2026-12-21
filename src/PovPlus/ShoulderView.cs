@@ -423,10 +423,10 @@ internal sealed unsafe class ShoulderView : IDisposable
         if (!ValidZoomBounds()) return;
         var profile = Profile;
         var distanceOffset = combatOffset.Z + speedZoom.Offset;
+        var path = profile.Path;
         if (!processingWheel)
         {
-            var range = ShoulderZoom.Range(profile.MinDistance, profile.MaxDistance);
-            ShoulderZoom.ApplyFloor(ref orbitFloor, ref owner->minZoom, ShoulderZoom.PhysicalDistance(range.Min, distanceOffset));
+            ShoulderZoom.ApplyFloor(ref orbitFloor, ref owner->minZoom, ShoulderZoom.PhysicalDistance(path.Start.Z, distanceOffset));
         }
         var inputDistance = owner->currentZoom;
         if (!wheel && !processingWheel)
@@ -446,7 +446,7 @@ internal sealed unsafe class ShoulderView : IDisposable
             }
         }
         owner->currentZoom = zoom.Update(inputDistance, owner->minZoom, owner->maxZoom,
-            profile.MinDistance, profile.MaxDistance, ShoulderRig.EntryBlend(zoomTime, ShoulderRig.DefaultEntryTime), distanceOffset);
+            path.Start.Z, path.End.Z, ShoulderRig.EntryBlend(zoomTime, ShoulderRig.DefaultEntryTime), distanceOffset);
         if (profile.Distance == zoom.Selected) return;
         profile.Distance = zoom.Selected;
         saveDistanceAt = Environment.TickCount64 + 450;
@@ -572,13 +572,15 @@ internal sealed unsafe class ShoulderView : IDisposable
                 }
                 *position = Vector3.Lerp(*position, anchor, blend);
             }
-            // Use this frame's zoom, including wheel, speed and combat distance changes.
-            // Keep intentional lateral motion separate and let the existing collision guard run last.
-            var depth = camera->currentZoom;
-            var side = float.Lerp(foot.SideAt(depth, false), mounted.SideAt(depth, true), mountWeight);
-            var offset = blend * rig.Offset(camera->currentHRotation,
-                side, float.Lerp(foot.Height, mounted.Height, mountWeight),
-                new Vector2(combatOffset.X, combatOffset.Y) + flight.Sway);
+            // The native orbit supplies Z. Sample X/Y at the same wheel position,
+            // leaving speed, combat, and collision corrections outside the base path.
+            var depth = camera->currentZoom - combatOffset.Z - speedZoom.Offset;
+            var a = foot.Path;
+            var b = mounted.Path;
+            var start = Vector3.Lerp(a.Start, b.Start, mountWeight);
+            var delta = Vector3.Lerp(a.At(depth), b.At(depth), mountWeight) - start;
+            var offset = blend * rig.Offset(camera->currentHRotation, start.X, start.Y,
+                new Vector2(delta.X + combatOffset.X, delta.Y + combatOffset.Y) + flight.Sway);
             offset.Y += blend * (1 - mountWeight) * walkHeightCorrection;
             var length = offset.Length();
             if (length < 0.0001f) return;
