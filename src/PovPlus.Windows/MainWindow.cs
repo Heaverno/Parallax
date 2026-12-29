@@ -156,7 +156,7 @@ public partial class MainWindow : Window, IDisposable
         if (ImGui.MenuItem(SettingsUi.Id("锁定窗口位置"), "", IsPinned)) IsPinned = !IsPinned;
         if (ImGui.MenuItem(SettingsUi.Id("视点校准引导"), "", false, !CalibrationActive && plugin.CanStartCalibration)) plugin.StartCalibration();
         if (ImGui.MenuItem(SettingsUi.Id("打开文档")))
-            Dalamud.Utility.Util.OpenLink("https://github.com/pascalial98-hue/Parallax#readme");
+            Dalamud.Utility.Util.OpenLink("https://github.com/Heaverno/Parallax#readme");
     }
 
     private void DrawNavigation(bool compact)

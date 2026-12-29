@@ -1,6 +1,14 @@
 # Parallax Shoulder Framing · 越肩构图
 
-基于 [pascalial98-hue 的 Parallax 1.0.0.0](https://github.com/pascalial98-hue/Parallax/tree/9fadadae3f11694643f3fef12d56368713f0b9cd) 的国服 Dalamud API 15 分支，沿用 [Tiraesias 的 POV+](https://github.com/TiraesiascenGraven/POVPlus) 和 POV+ Enhanced 的工作。修改记录见 [CHANGELOG](CHANGELOG.md)，完整署名见 [NOTICE](NOTICE.md)。本分支沿用 [AGPL-3.0-or-later](LICENSE.md)。
+《最终幻想 XIV》国服镜头插件，适用于 Dalamud API 15。拖动终点就能调整越肩镜头的缩放轨迹。普通第三人称、步行越肩和骑乘越肩各有独立的视场角与滚轮步长。
+
+[下载最新版本](https://github.com/Heaverno/Parallax/releases/latest) · [安装说明](#安装本分支) · [更新记录](CHANGELOG.md) · [English](#english)
+
+## 为什么独立维护
+
+我在 2026 年 12 月 21 日向上游提交了[可编辑越肩缩放轨迹的 PR #1](https://github.com/pascalial98-hue/Parallax/pull/1)。截至 12 月 29 日还没有收到评审反馈，我关闭了这个 PR，决定在这里继续维护。这样大家可以直接用上后续的视场角和滚轮设置，以及贴地回弹和预设保存的修复。
+
+本分支基于 [pascalial98-hue 的 Parallax 1.0.0.0](https://github.com/pascalial98-hue/Parallax/tree/9fadadae3f11694643f3fef12d56368713f0b9cd)，沿用 [Tiraesias 的 POV+](https://github.com/TiraesiascenGraven/POVPlus) 和 POV+ Enhanced 的工作。感谢原作者和贡献者。完整署名见 [NOTICE](NOTICE.md)，许可见 [AGPL-3.0-or-later](LICENSE.md)。
 
 ![镜头轨迹俯视图，左侧为零偏移，右侧为自动计算终点 X](docs/images/shoulder-zoom.svg)
 
@@ -41,15 +49,25 @@ X 偏移限制为 ±6 米，Y 偏移为 ±3 米，终点深度在起点深度至
 
 ## 安装本分支
 
-本分支与上游共用内部名称 `Parallax` 和设置文件。先备份 `pluginConfigs/Parallax.json`，停用上游 Parallax 及 POV+，避免同时加载。解压本分支的发布包到独立目录，在卫月设置的开发插件位置添加解压后的 `Parallax.dll`，在开发插件列表中启用。也可以[从源码构建](docs/BUILD.md)。切回原版前先停用本分支。新版导出的预设含新增字段，旧版可能无法导入。
+**安装前先备份 `pluginConfigs/Parallax.json`，停用上游 Parallax、POV+ 和其他 Parallax 开发版。** 本分支与上游共用内部名称 `Parallax` 和设置文件。切换版本时只启用一个来源，旧版可能无法导入含有新字段的预设。
+
+**卫月插件仓库**　将下面的地址添加到卫月的自定义插件仓库，在插件安装器中搜索 `Parallax`，确认来源是 `Heaverno/Parallax`，安装后输入 `/para`。
+
+```text
+https://raw.githubusercontent.com/Heaverno/Parallax/main/repo.json
+```
+
+**手动安装**　从 [Releases](https://github.com/Heaverno/Parallax/releases/latest) 下载 `Parallax-Shoulder-版本号.zip`，解压到独立目录。在卫月设置的开发插件位置添加解压后的 `Parallax.dll`，然后在开发插件列表中启用。也可以[从源码构建](docs/BUILD.md)。
 
 ## English
+
+I submitted the editable shoulder zoom path in [upstream PR #1](https://github.com/pascalial98-hue/Parallax/pull/1) on December 21, 2026. I closed it on December 29 after receiving no review feedback. I maintain this fork independently so players can use the new camera controls and the fixes for ground contact and preset saving as they become available.
 
 Use **General → Standard third person** or the **Framing** tab in either shoulder view for independent FOV (20°–120°, off by default) and wheel controls. A standard third-person step of zero keeps native zoom. Shoulder steps default to 0.25 m per notch along the full XYZ path, including paths with equal endpoint depths. Collision can shorten the orbit without reversing or restarting the framing animation.
 
 This fork of [Parallax](https://github.com/pascalial98-hue/Parallax) moves the shoulder camera along a straight line between two points. In `/para`, open the on-foot or mounted framing tab. The near point uses the shoulder, height and minimum zoom. The far point adds XYZ offsets to the original far position. Enter values or click **Edit endpoint** to drag the handles. **Match horizontal framing** sets only the X offset to keep the side-to-depth ratio constant. It runs once, so you can fine-tune the result. Zero offsets restore the original path. Collisions, pitch and FoV changes can still shift framing.
 
-Back up your Parallax settings and disable the original and POV+ before loading this fork. Extract the release ZIP, add its DLL as a local development plugin in Dalamud and enable it. Both builds use the same internal name. See [credits](NOTICE.md) and [build instructions](docs/BUILD.md).
+Back up `pluginConfigs/Parallax.json` and disable other builds of Parallax and POV+ first. Both Parallax builds share the same internal name and settings. Add [this repository URL](https://raw.githubusercontent.com/Heaverno/Parallax/main/repo.json) to Dalamud and install Parallax from Heaverno. For a manual install, extract the [latest release ZIP](https://github.com/Heaverno/Parallax/releases/latest) and add its DLL as a development plugin. See [credits](NOTICE.md) and [build instructions](docs/BUILD.md).
 
 ## 上游项目介绍 / Original Parallax
 
@@ -63,4 +81,4 @@ Parallax adds first-person and over-the-shoulder cameras to FFXIV CN. Look down 
 先在插件管理器中停用 POV+，保留它的配置。首次启动时，Parallax 会把已有的镜头设置、校准值和预设复制到独立配置中，原文件保留。之后两个插件的设置分别保存。<br>
 Disable POV+ in the plugin installer and keep its configuration. On first launch, Parallax copies your camera settings, calibration and presets into a separate configuration, preserving the original. Each plugin then saves its own settings.
 
-[发布记录 / Releases](https://github.com/pascalial98-hue/Parallax/releases) · [构建 / Build](docs/BUILD.md) · [署名 / Credits](NOTICE.md) · [许可 / License](LICENSE.md) · [AI 使用 / AI usage](docs/AI_USAGE.md)
+[发布记录 / Releases](https://github.com/Heaverno/Parallax/releases) · [上游 / Upstream](https://github.com/pascalial98-hue/Parallax) · [构建 / Build](docs/BUILD.md) · [署名 / Credits](NOTICE.md) · [许可 / License](LICENSE.md) · [AI 使用 / AI usage](docs/AI_USAGE.md)

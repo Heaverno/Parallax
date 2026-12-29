@@ -1,11 +1,11 @@
 {
-  "Author": "Parallax Shoulder Framing contributors, pascalial98-hue, Tiraesias",
+  "Author": "Heaverno, pascalial98-hue, Tiraesias",
   "Name": "Parallax",
   "InternalName": "Parallax",
   "AssemblyVersion": "1.0.0.5",
-  "Description": "Parallax 越肩构图分支。输入 /para，在步行越肩或骑乘越肩的构图页调整缩放补偿。请勿与原版同时启用。\nShoulder Framing fork. Use /para to adjust zoom compensation on foot and mounted. Disable upstream Parallax before enabling this build.",
+  "Description": "Heaverno 独立维护的 Parallax 越肩构图分支。输入 /para 编辑 XYZ 缩放轨迹，分别调整普通第三人称、步行越肩和骑乘越肩的视场角与滚轮步长。请勿与原版或 POV+ 同时启用。\nHeaverno's Shoulder Framing fork. Use /para to edit XYZ zoom paths, FOV and wheel steps for each view. Disable other Parallax builds and POV+ first.",
   "ApplicableVersion": "any",
-  "RepoUrl": "https://github.com/pascalial98-hue/Parallax",
+  "RepoUrl": "https://github.com/Heaverno/Parallax",
   "Tags": [
     "Parallax",
     "camera",
@@ -19,8 +19,8 @@
   "LoadSync": false,
   "CanUnloadAsync": false,
   "LoadPriority": 0,
-  "Punchline": "越肩构图分支 · 缩放时保持人物横向位置 / Keep horizontal framing on zoom.",
+  "Punchline": "Heaverno 越肩构图分支 · 自定义缩放轨迹、视场角与滚轮步长 / Editable camera paths, FOV and wheel steps.",
   "Changelog": "1.0.0.5 · 修复已有预设时保存新预设引发的索引越界。保存或重命名后，详情栏立即显示最新预设。\nFixed an out-of-range error when saving another preset. Details now show the new or renamed preset immediately.",
   "AcceptsFeedback": false,
-  "IconUrl": "https://raw.githubusercontent.com/pascalial98-hue/Parallax/main/docs/images/parallax-icon.png"
+  "IconUrl": "https://raw.githubusercontent.com/Heaverno/Parallax/main/docs/images/parallax-icon.png"
 }

@@ -12,7 +12,7 @@ using System.Security.Permissions;
 [assembly: AssemblyInformationalVersion("1.0.0.5")]
 [assembly: AssemblyProduct("Parallax")]
 [assembly: AssemblyTitle("Parallax")]
-[assembly: AssemblyMetadata("RepositoryUrl", "https://github.com/pascalial98-hue/Parallax")]
+[assembly: AssemblyMetadata("RepositoryUrl", "https://github.com/Heaverno/Parallax")]
 [assembly: TargetPlatform("Windows7.0")]
 [assembly: SupportedOSPlatform("Windows7.0")]
 [assembly: AssemblyVersion("1.0.0.5")]
