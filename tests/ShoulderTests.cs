@@ -8,6 +8,9 @@ internal static partial class Program
     {
         TestShoulderZoom();
         TestShoulderZoomMotion();
+        TestWheelPathLength();
+        TestZoomCollision();
+        TestThirdPersonFov();
         foreach (var profile in new[] { new ShoulderProfile(), ShoulderProfile.Riding() })
         {
             var original = profile.Path;
@@ -25,7 +28,7 @@ internal static partial class Program
             foreach (var z in new[] { path.Start.Z, (path.Start.Z + path.End.Z) / 2, path.End.Z })
                 Check(Near(path.At(z).X / z, path.Start.X / path.Start.Z), "Stable horizontal framing on the left");
             profile.EndOffsetZ = -10;
-            Check(profile.Path.At(5) == profile.Path.Start, "Zero travel stays at the start");
+            Check(profile.Path.At(5) == profile.Path.Start, "Old equal-depth paths default to the start until scrolled");
         }
         TestShoulderCombat();
         TestShoulderSpeedZoom();
@@ -740,6 +743,7 @@ internal static partial class Program
             var rig = new ShoulderRig();
             var camera = new Camera { Distance = path.Start.Z, InterpDistance = path.Start.Z };
             zoom.Begin(path.Start.Z, path.Start.Z);
+            motion.Sample(in camera, zoom.Selected);
             const float yaw = 1.2f;
             var rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw);
 
@@ -750,16 +754,16 @@ internal static partial class Program
             {
                 var requested = float.Lerp(path.Start.Z, path.End.Z, target);
                 camera.Distance = zoom.Update(requested, .25f, 20, path.Start.Z, path.End.Z, 1);
-                var depth = motion.Sample(in camera, 0);
+                var depth = motion.Sample(in camera, zoom.FramingTarget);
                 Check(Near(depth, camera.InterpDistance), "Wheel target cannot move the pivot ahead of the orbit");
                 var applied = framing.Travel(depth);
                 var pivot = rig.Offset(yaw, framing.Start.X, framing.Start.Y, applied);
-                Check(framing.RemainingTravel(applied, motion.Sample(in camera, 0), yaw, 1) == Vector3.Zero,
+                Check(framing.RemainingTravel(applied, motion.Sample(in camera, zoom.FramingTarget), yaw, 1) == Vector3.Zero,
                     "Repeated sampling does not add a second offset");
 
                 var expected = Vector3.Lerp(path.Start, path.End, t);
                 camera.InterpDistance = expected.Z;
-                var remaining = framing.RemainingTravel(applied, motion.Sample(in camera, 0), yaw, 1);
+                var remaining = framing.RemainingTravel(applied, motion.Sample(in camera, zoom.FramingTarget), yaw, 1);
                 var actual = pivot + remaining + Vector3.Transform(Vector3.UnitZ * camera.InterpDistance, rotation);
                 Check(Vector3.Distance(actual, Vector3.Transform(expected, rotation)) < .0001f,
                     "Finished XYZ pose follows the same native sample even when depth advances after the pivot");
@@ -769,7 +773,7 @@ internal static partial class Program
 
         var automatic = new ShoulderZoomMotion();
         var orbit = new Camera { Distance = 2, InterpDistance = 2 };
-        Check(Near(automatic.Sample(in orbit, 0), 2), "Initial wheel distance");
+        Check(Near(automatic.Sample(in orbit, 2), 2), "Initial wheel distance");
         foreach (var extra in new[] { 1f, 1.4f, .6f, 0f })
         {
             orbit.Distance = 2 + extra;
@@ -777,12 +781,12 @@ internal static partial class Program
             foreach (var t in new[] { 0f, .2f, .75f, 1f })
             {
                 orbit.InterpDistance = float.Lerp(start, orbit.Distance, t);
-                Check(Near(automatic.Sample(in orbit, extra), 2), "Combat and speed changes alone do not cause lateral recoil");
+                Check(Near(automatic.Sample(in orbit, 2), 2), "Combat and speed changes alone do not cause lateral recoil");
             }
         }
         orbit.Distance = 4;
         orbit.InterpDistance = float.NaN;
-        Check(Near(automatic.Sample(in orbit, 0), 2), "Invalid depth keeps the last native sample");
+        Check(Near(automatic.Sample(in orbit, 2), 2), "Invalid depth keeps the last native sample");
 
         var entry = new ShoulderZoom();
         entry.Begin(10, 2);
@@ -790,7 +794,7 @@ internal static partial class Program
         Check(!entry.WheelUsed && orbit.Distance == 2, "Perspective blend starts with a stationary shoulder destination");
         orbit.InterpDistance = orbit.Distance;
         orbit.Distance = entry.Update(3, 1, 20, 1, 4, 1);
-        Check(entry.WheelUsed && orbit.Distance == 3 && automatic.Sample(in orbit, 0) == 2,
+        Check(entry.WheelUsed && orbit.Distance == 3 && automatic.Sample(in orbit, entry.Selected) == 2,
             "Scrolling mid-transition releases the destination to native interpolation");
         entry.Begin(10, 3);
         Check(!entry.WheelUsed, "A new shoulder entry starts independently of the last wheel gesture");
@@ -804,6 +808,7 @@ internal static partial class Program
         zoom.Begin(12, 2.2f);
         Check(Near(Step(12, 0), 12) && Near(zoom.Selected, 2.2f), "Entry remembers the previous config distance");
         var interpolated = Step(12, 0.5f);
+        Check(Near(zoom.FramingTarget, interpolated), "Automatic entry frames the blended orbit, not its future endpoint");
         Check(Near(interpolated, 7.1f) && Near(zoom.Selected, 2.2f), "Entry blend is never saved as wheel distance");
         Check(Near(Step(interpolated + 0.5f, 0.6f), 2.7f), "Wheel during entry moves from the remembered shoulder setting");
         Check(Near(Step(16), 4) && Near(Step(4), 4) && Near(Step(3.75f), 3.75f), "Outer stop clamps before rendering and reverses immediately");

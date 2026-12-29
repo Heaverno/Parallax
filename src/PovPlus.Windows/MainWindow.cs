@@ -218,6 +218,15 @@ public partial class MainWindow : Window, IDisposable
             Slider("视角切换过渡时间（秒）", ref Config.PerspectiveTransitionSeconds, 0, ShoulderPerspectiveBlend.MaxDuration, ShoulderPerspectiveBlend.DefaultDuration, "%.2f s");
         }, () => { Config.ShoulderCycleEnabled = Factory.ShoulderCycleEnabled; Config.PerspectiveTransitionSeconds = Factory.PerspectiveTransitionSeconds; },
         "开启越肩后，按游戏的视角切换键可依次切换第三人称、越肩和第一人称。");
+        Card("普通第三人称", () =>
+        {
+            Toggle("自定义视场角", ref Config.ThirdPersonFovEnabled);
+            if (Config.ThirdPersonFovEnabled)
+                Slider("视野（FOV）", ref Config.ThirdPersonFovDegrees, ShoulderLens.MinDegrees, ShoulderLens.MaxDegrees, ShoulderLens.DefaultDegrees, "%.1f°");
+            Slider("滚轮步长", ref Config.ThirdPersonWheelStep, 0, ShoulderZoom.MaxStep, 0, "%.2f m",
+                help: "每格滚轮改变的距离。设为 0 时使用游戏原有步长。");
+        }, () => { Config.ThirdPersonFovEnabled = false; Config.ThirdPersonFovDegrees = ShoulderLens.DefaultDegrees; Config.ThirdPersonWheelStep = 0; },
+        "只影响普通第三人称。步行和骑乘越肩可在各自的构图页单独调整。");
         Card("高级", () =>
         {
             Toggle("第三人称也启用视点绑定", ref Config.Setting_FirstPersonOnly);

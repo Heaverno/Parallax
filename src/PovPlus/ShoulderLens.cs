@@ -4,6 +4,7 @@ namespace PovPlus;
 
 internal static class ShoulderLens
 {
+    internal const float MinDegrees = 20, MaxDegrees = 120, DefaultDegrees = 70;
     internal const float DefaultGlideDegrees = 8, MaxGlideDegrees = 60;
     private const float MaxWidenedFov = 170 * (MathF.PI / 180);
 
@@ -16,6 +17,9 @@ internal static class ShoulderLens
 
     internal static bool Valid(float current, float min, float max) =>
         float.IsFinite(current) && float.IsFinite(min) && max > 0 && max < MathF.PI && min <= max;
+
+    internal static float BaseFov(float native, bool enabled, float degrees) =>
+        enabled ? ShoulderRig.Bound(degrees, MinDegrees, MaxDegrees, DefaultDegrees) * (MathF.PI / 180) : native;
 
     internal static float Widen(float normalFov, float weight, float glideDegrees)
     {

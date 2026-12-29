@@ -6,7 +6,17 @@
 
 ## 设置
 
-输入 `/para`，在 **步行越肩** 或 **骑乘越肩** 中开启「加入视角循环」，再打开 **构图 → 终点偏移**。通过游戏的视角切换键进入越肩视角，用滚轮沿轨道推拉。
+输入 `/para` 打开设置。普通第三人称、步行越肩、骑乘越肩分别保存视场角和滚轮步长。
+
+| 视角 | 设置位置 | 每格滚轮 |
+| --- | --- | --- |
+| 普通第三人称 | 通用 → 普通第三人称 | 0 沿用游戏步长，可调整至 2 米 |
+| 步行越肩 | 步行越肩 → 构图 → 越肩镜头 | 默认 0.25 米，可调 0.01–2 米 |
+| 骑乘越肩 | 骑乘越肩 → 构图 → 越肩镜头 | 默认 0.25 米，可调 0.01–2 米 |
+
+打开「自定义视场角」后可设置 20°–120°，初始值 70°。默认关闭，沿用各视角原来的视野。骑乘的滑翔额外视场角叠加在基础值上。第一人称设置保持独立。
+
+在 **步行越肩** 或 **骑乘越肩** 中开启「加入视角循环」，打开 **构图 → 肩位与距离** 设置轨道。通过游戏的视角切换键进入越肩视角，用滚轮沿轨道推拉。
 
 1. 先用原来的肩位、高度和滚轮最近距离确定起点。滚轮最远距离决定未偏移的终点深度。
 2. 在 **终点偏移** 中直接输入 XYZ 数值，或点 **编辑终点**，在预览里拖动金色终点的坐标轴。再次点击可返回普通相机编辑。绿色标记为起点。
@@ -21,7 +31,9 @@
 
 ### 计算方式
 
-起点 `A = (肩位, 高度, 最近距离)`，终点 `B = (肩位 + ΔX, 高度 + ΔY, 最远距离 + ΔZ)`。滚轮设定目标距离，游戏负责前后移动的缓动和碰撞。每帧按原生镜头已经插值到的距离计算轨迹进度，横向和高度随之移动。反向滚动时从当前位置接着走。两端深度相同时固定在起点。
+起点 `A = (肩位, 高度, 最近距离)`，终点 `B = (肩位 + ΔX, 高度 + ΔY, 最远距离 + ΔZ)`。轨道长度 `L = |B − A|`。每格滚轮沿这条三维直线前进或后退设定的米数，进度变化量为 `步长 / L`。最后一格只走剩余距离。例如，前后相差 0.30 米、上下相差 1 米、左右不变时，轨道全长约 1.044 米。设为每格 0.25 米，从起点到终点共需 5 格。
+
+普通斜向轨道跟随游戏的缩放缓动。碰撞暂时收镜时，构图进度不会倒退，也不会重复计算收镜后恢复的同一段距离。到达目标后停止构图插值，贴地或靠墙仍由游戏避障。两端 Z 相同时可沿 X、Y 滚动，在「轨道进度」中查看或调整位置。只有完全重合的端点才会锁定镜头。
 
 自动计算使用 `ΔX = A.x × (B.z / A.z − 1)`，使横向偏移与镜头深度之比保持不变。例如起点为 (0.46, 0.36, 1.00) 米，最远距离为 4 米，ΔY 和 ΔZ 为 0 时，自动计算写入 ΔX = 1.38 米，终点为 (1.84, 0.36, 4.00) 米。
 
@@ -32,6 +44,8 @@ X 偏移限制为 ±6 米，Y 偏移为 ±3 米，终点深度在起点深度至
 本分支与上游共用内部名称 `Parallax` 和设置文件。先备份 `pluginConfigs/Parallax.json`，停用上游 Parallax 及 POV+，避免同时加载。解压本分支的发布包到独立目录，在卫月设置的开发插件位置添加解压后的 `Parallax.dll`，在开发插件列表中启用。也可以[从源码构建](docs/BUILD.md)。切回原版前先停用本分支。新版导出的预设含新增字段，旧版可能无法导入。
 
 ## English
+
+Use **General → Standard third person** or the **Framing** tab in either shoulder view for independent FOV (20°–120°, off by default) and wheel controls. A standard third-person step of zero keeps native zoom. Shoulder steps default to 0.25 m per notch along the full XYZ path, including paths with equal endpoint depths. Collision can shorten the orbit without reversing or restarting the framing animation.
 
 This fork of [Parallax](https://github.com/pascalial98-hue/Parallax) moves the shoulder camera along a straight line between two points. In `/para`, open the on-foot or mounted framing tab. The near point uses the shoulder, height and minimum zoom. The far point adds XYZ offsets to the original far position. Enter values or click **Edit endpoint** to drag the handles. **Match horizontal framing** sets only the X offset to keep the side-to-depth ratio constant. It runs once, so you can fine-tune the result. Zero offsets restore the original path. Collisions, pitch and FoV changes can still shift framing.
 

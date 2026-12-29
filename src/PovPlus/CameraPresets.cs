@@ -45,6 +45,9 @@ internal static class CameraPresets
             nameof(Configuration.FirstPersonPreserveEars), nameof(Configuration.FirstPersonDetailHideRadius), nameof(Configuration.FirstPersonKeepNearObjects),
             nameof(Configuration.FirstPersonReduceSelfVfx), nameof(Configuration.FirstPersonVfxRadius), nameof(Configuration.FirstPersonVfxOpacity),
             nameof(Configuration.ShoulderCycleEnabled), nameof(Configuration.PerspectiveTransitionSeconds),
+            nameof(Configuration.ThirdPersonFovEnabled), nameof(Configuration.ThirdPersonFovDegrees), nameof(Configuration.ThirdPersonWheelStep),
+            nameof(Configuration.ShoulderFovEnabled), nameof(Configuration.ShoulderFovDegrees),
+            nameof(Configuration.ShoulderWheelStep), nameof(Configuration.ShoulderPlanarProgress),
             nameof(Configuration.ShoulderSide), nameof(Configuration.ShoulderHeight), nameof(Configuration.ShoulderDistance),
             nameof(Configuration.ShoulderEndOffsetX), nameof(Configuration.ShoulderEndOffsetY), nameof(Configuration.ShoulderEndOffsetZ),
             nameof(Configuration.ShoulderMinDistance), nameof(Configuration.ShoulderMaxDistance), nameof(Configuration.ShoulderSpeedZoomEnabled),
@@ -112,6 +115,14 @@ internal static class CameraPresets
         config.FirstPersonSpeedFovDegrees = FirstPersonSpeedFov.Sanitize(config.FirstPersonSpeedFovDegrees);
         config.CameraNearPlane = NearPlanePatch.Sanitize(config.CameraNearPlane);
         config.PerspectiveTransitionSeconds = ShoulderPerspectiveBlend.SanitizeDuration(config.PerspectiveTransitionSeconds);
+        config.ThirdPersonFovDegrees = ShoulderRig.Bound(config.ThirdPersonFovDegrees, ShoulderLens.MinDegrees, ShoulderLens.MaxDegrees, ShoulderLens.DefaultDegrees);
+        config.ThirdPersonWheelStep = ShoulderRig.Bound(config.ThirdPersonWheelStep, 0, ShoulderZoom.MaxStep, 0);
+        foreach (var profile in new[] { config.WalkingShoulder, config.MountedShoulder })
+        {
+            profile.WheelStep = ShoulderZoom.SanitizeStep(profile.WheelStep);
+            profile.FovDegrees = ShoulderRig.Bound(profile.FovDegrees, ShoulderLens.MinDegrees, ShoulderLens.MaxDegrees, ShoulderLens.DefaultDegrees);
+            profile.PlanarProgress = ShoulderRig.Bound(profile.PlanarProgress, 0, 1, 0);
+        }
         config.ShoulderFlightWeatherPercent = ShoulderRig.Bound(config.ShoulderFlightWeatherPercent, 0, 100, 0);
         config.Settings_YawSmoothing = Math.Clamp(config.Settings_YawSmoothing, 0, 100);
         config.Settings_PitchSmoothing = Math.Clamp(config.Settings_PitchSmoothing, 0, 100);

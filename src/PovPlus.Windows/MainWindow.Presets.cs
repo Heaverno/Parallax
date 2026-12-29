@@ -93,7 +93,7 @@ public partial class MainWindow
         }
         NewPresetEditor(false);
         ImGui.TableNextColumn();
-        Card("预设详情", () => DrawSelectedPreset(presets[selectedPreset]));
+        Card("预设详情", DrawSelectedPreset);
         ImGui.EndTable();
     }
 
@@ -114,8 +114,10 @@ public partial class MainWindow
         if (SettingsUi.Button("取消")) namingNew = false;
     }
 
-    private void DrawSelectedPreset(CameraPreset preset)
+    private void DrawSelectedPreset()
     {
+        // Saving or renaming can replace the list and change the selection earlier in this frame.
+        if (Config.Presets.ElementAtOrDefault(selectedPreset) is not { } preset) return;
         ImGui.PushTextWrapPos(0);
         ImGui.TextUnformatted(preset.Name);
         ImGui.PopTextWrapPos();

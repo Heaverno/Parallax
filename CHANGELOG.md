@@ -1,3 +1,15 @@
+# Parallax Shoulder Framing 1.0.0.5 · 2026-12-30
+
+- 修复已有预设时保存新预设引发的索引越界。保存或重命名后，详情栏立即读取最新列表中的选中项。预设格式不变。
+- Fixed an out-of-range error when adding a preset to a nonempty list. The details panel now reads the current selection after saving or renaming. The preset format is unchanged.
+
+# Parallax Shoulder Framing 1.0.0.4 · 2026-12-30
+
+- 普通第三人称、步行越肩和骑乘越肩可分别设置视场角与滚轮步长，并随预设保存。
+- 越肩步长按 XYZ 轨道长度计算，默认每格 0.25 米。构图页显示轨道全长和所需格数。两端 Z 相同也能沿 X、Y 移动。
+- 贴地或靠墙时，游戏仍会收短镜头距离。碰撞回缩不再反向推动越肩构图，达到目标后停止构图插值。
+- Independent third-person and shoulder FOV and wheel controls. Wheel steps use the full XYZ path length. Collision no longer drives shoulder framing back and forth.
+
 # Parallax Shoulder Framing 1.0.0.3 · 2026-12-21
 
 - 修复滚轮缩放时横向和高度偏移抢先跳到目标位置的问题。步行和骑乘共用游戏的缩放插值进度，切换至越肩途中也可以平滑滚动。沿用已有的终点和预设。

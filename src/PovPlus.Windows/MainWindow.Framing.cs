@@ -221,15 +221,19 @@ public partial class MainWindow
         var near = path.Start.Z;
         var far = path.End.Z;
         start[axis] = axis switch { 0 => 0, 1 => anchor, _ => near };
-        if (focus == DemoPart.Range) end.Z = far;
-        else if (axis == 2 && start.Z == end.Z) start.Z = far;
+        if (axis == 2 && start.Z == end.Z) start.Z = far;
         else if (axis != 2 && start[axis] == end[axis])
         {
             // At zero show a small sweep centred on the actual position.
             start[axis] -= .18f;
             end[axis] += .18f;
         }
-        if (axis == 2)
+        if (focus == DemoPart.Range)
+        {
+            start = path.Start + lift;
+            end = path.End + lift;
+        }
+        else if (axis == 2)
         {
             start = path.At(start.Z) + lift;
             end = path.At(end.Z) + lift;

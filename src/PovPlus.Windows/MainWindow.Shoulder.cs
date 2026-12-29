@@ -34,6 +34,17 @@ public partial class MainWindow
 
     private void DrawShoulderFraming(ShoulderProfile p, ShoulderProfile d, bool riding)
     {
+        Card("越肩镜头", () =>
+        {
+            Toggle("自定义视场角", ref p.FovEnabled);
+            if (p.FovEnabled)
+                Slider("视野（FOV）", ref p.FovDegrees, ShoulderLens.MinDegrees, ShoulderLens.MaxDegrees, d.FovDegrees, "%.1f°");
+            Slider("滚轮步长", ref p.WheelStep, ShoulderZoom.MinStep, ShoulderZoom.MaxStep, d.WheelStep, "%.2f m",
+                help: "每格沿 XYZ 轨道移动的长度。到达端点时自动停下。");
+            var length = p.Path.Length;
+            var steps = (int)MathF.Ceiling((length - .00001f) / ShoulderZoom.SanitizeStep(p.WheelStep));
+            SettingsUi.Note($"{SettingsUi.Text("轨道全长")}  {length:F2} m   ·   {SettingsUi.Text("从起点到终点的滚轮格数")}  {steps}");
+        }, () => { p.FovEnabled = d.FovEnabled; p.FovDegrees = d.FovDegrees; p.WheelStep = d.WheelStep; });
         Card("肩位与距离", () =>
         {
             DrawFramingPlot(p, d, riding ? 2 : 1, riding ? -1.5f : -.6f, riding ? 2 : .8f, riding);
@@ -45,6 +56,7 @@ public partial class MainWindow
             p.Side = d.Side; p.Height = d.Height; p.Distance = d.Distance;
             p.MinDistance = d.MinDistance; p.MaxDistance = d.MaxDistance;
             p.EndOffsetX = p.EndOffsetY = p.EndOffsetZ = 0;
+            p.PlanarProgress = 0;
         },
         "起点为肩位、高度和最近距离。终点从原最远位置加上 XYZ 偏移，滚轮沿两点之间的直线移动。靠墙时镜头仍会自动收近。", demo: DemoGroup.Framing);
     }
@@ -85,7 +97,9 @@ public partial class MainWindow
         var path = p.Path;
         SettingsUi.Note($"{SettingsUi.Text("起点")} ({path.Start.X:F2}, {path.Start.Y:F2}, {path.Start.Z:F2})  →  " +
             $"{SettingsUi.Text("终点")} ({path.End.X:F2}, {path.End.Y:F2}, {path.End.Z:F2}) m");
-        if (path.End.Z == path.Start.Z) SettingsUi.Note(SettingsUi.Text("距离相同时固定在起点。"));
+        if (path.Length <= 0.00001f) SettingsUi.Note(SettingsUi.Text("起点与终点重合，滚轮不会移动镜头。"));
+        else if (path.Planar)
+            Slider("轨道进度", ref p.PlanarProgress, 0, 1, 0, "%.1f%%", unitScale: 100);
         else if (Math.Abs(p.HorizontalOffset()) > ShoulderProfile.MaxEndX)
             SettingsUi.Note(SettingsUi.Text("保持构图需要超过 6 米的横向偏移，请减小起点肩位或缩短轨道。"));
     }

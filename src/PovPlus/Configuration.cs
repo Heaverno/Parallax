@@ -12,6 +12,9 @@ public class Configuration : IPluginConfiguration
     public PluginLanguage Language = PluginLanguage.Bilingual;
     public List<CameraPreset> Presets { get; set; } = new();
     public bool ShoulderCycleEnabled;
+    public bool ThirdPersonFovEnabled;
+    public float ThirdPersonFovDegrees = ShoulderLens.DefaultDegrees;
+    public float ThirdPersonWheelStep;
     public bool ShoulderFlightMotionEnabled = true;
     public float ShoulderFlightSwayPercent = ShoulderFlightMotion.DefaultSway;
     public float ShoulderFlightBankDegrees = ShoulderFlightMotion.DefaultBankDegrees;
@@ -40,6 +43,10 @@ public class Configuration : IPluginConfiguration
     public float ShoulderEndOffsetX { get => WalkingShoulder.EndOffsetX; set => WalkingShoulder.EndOffsetX = value; }
     public float ShoulderEndOffsetY { get => WalkingShoulder.EndOffsetY; set => WalkingShoulder.EndOffsetY = value; }
     public float ShoulderEndOffsetZ { get => WalkingShoulder.EndOffsetZ; set => WalkingShoulder.EndOffsetZ = value; }
+    public float ShoulderWheelStep { get => WalkingShoulder.WheelStep; set => WalkingShoulder.WheelStep = value; }
+    public bool ShoulderFovEnabled { get => WalkingShoulder.FovEnabled; set => WalkingShoulder.FovEnabled = value; }
+    public float ShoulderFovDegrees { get => WalkingShoulder.FovDegrees; set => WalkingShoulder.FovDegrees = value; }
+    public float ShoulderPlanarProgress { get => WalkingShoulder.PlanarProgress; set => WalkingShoulder.PlanarProgress = value; }
     public float ShoulderHeight { get => WalkingShoulder.Height; set => WalkingShoulder.Height = value; }
     public float ShoulderDistance { get => WalkingShoulder.Distance; set => WalkingShoulder.Distance = value; }
     public float ShoulderMinDistance { get => WalkingShoulder.MinDistance; set => WalkingShoulder.MinDistance = value; }

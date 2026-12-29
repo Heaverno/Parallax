@@ -8,6 +8,11 @@ public sealed class ShoulderProfile
 {
     // Signed displacement from the unmodified far end, in camera-local metres.
     public float EndOffsetX, EndOffsetY, EndOffsetZ;
+    public float WheelStep = ShoulderZoom.DefaultStep;
+    public bool FovEnabled;
+    public float FovDegrees = ShoulderLens.DefaultDegrees;
+    // A path parallel to the image plane has no Z coordinate to remember progress by.
+    public float PlanarProgress;
     internal const float MaxEndX = 6, MaxEndY = 3;
 
     internal ShoulderPath Path
@@ -20,7 +25,7 @@ public sealed class ShoulderProfile
             var end = new Vector3(start.X + ShoulderRig.Bound(EndOffsetX, -MaxEndX, MaxEndX, 0),
                 start.Y + ShoulderRig.Bound(EndOffsetY, -MaxEndY, MaxEndY, 0),
                 ShoulderRig.Bound(far + EndOffsetZ, near, ShoulderZoom.SliderMax, far));
-            return new(start, end);
+            return new(start, end, ShoulderRig.Bound(PlanarProgress, 0, 1, 0));
         }
     }
 
@@ -51,13 +56,14 @@ public sealed class ShoulderProfile
     };
 }
 
-internal readonly record struct ShoulderPath(Vector3 Start, Vector3 End)
+internal readonly record struct ShoulderPath(Vector3 Start, Vector3 End, float PlanarProgress = 0)
 {
+    internal float Length => Vector3.Distance(Start, End);
+    internal bool Planar => End.Z - Start.Z <= 0.00001f;
+
     internal Vector3 At(float distance)
     {
-        var span = End.Z - Start.Z;
-        if (span <= 0) return Start;
-        var t = ShoulderRig.Bound((distance - Start.Z) / span, 0, 1, 0);
+        var t = Planar ? PlanarProgress : ShoulderRig.Bound((distance - Start.Z) / (End.Z - Start.Z), 0, 1, 0);
         return Vector3.Lerp(Start, End, t);
     }
 }

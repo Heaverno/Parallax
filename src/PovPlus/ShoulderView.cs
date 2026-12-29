@@ -8,6 +8,7 @@ using FFXIVClientStructs.FFXIV.Client.Game.Control;
 using FFXIVClientStructs.FFXIV.Client.Graphics.Environment;
 using FFXIVClientStructs.FFXIV.Client.Sound;
 using FFXIVClientStructs.FFXIV.Client.System.Framework;
+using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Common.Component.BGCollision;
 using Hypostasis.Game;
 using Hypostasis.Game.Structures;
@@ -172,18 +173,34 @@ internal sealed unsafe class ShoulderView : IDisposable
     private void UpdateCameraInput(Camera* camera)
     {
         var scope = default(ShoulderWheelScope);
-        if (Active && (GameCamera*)camera == owner && owner->mode == 1)
+        int wheel = 0;
+        float? thirdPersonStart = null;
+        if ((GameCamera*)camera == owner && owner->mode == 1 && !Failed &&
+            (Active || Config.ThirdPersonWheelStep > 0))
         {
             try
             {
-                TrackFreeLook();
+                if (Active) TrackFreeLook();
                 // A real perspective toggle must see the original lens bounds
                 // when the game saves the third-person view on its way out.
                 if (InWorld() && !InputManager.Instance()->GetInputStatus(TogglePerspective))
                 {
-                    UpdateDistance();
-                    scope = new ShoulderWheelScope(camera);
-                    processingWheel = true;
+                    var input = UIInputData.Instance();
+                    if (input != null)
+                    {
+                        wheel = input->UIFilteredCursorInputs.MouseWheel;
+                        // Some input modes only expose the wheel in the raw cursor.
+                        // Both paths still require a native distance change below.
+                        if (wheel == 0) wheel = input->CursorInputs.MouseWheel;
+                    }
+                    if (Active)
+                    {
+                        UpdateDistance();
+                        scope = new ShoulderWheelScope(camera);
+                        processingWheel = true;
+                    }
+                    else if (wheel != 0 && ValidZoomBounds())
+                        thirdPersonStart = camera->Distance;
                 }
             }
             catch (Exception ex) { Stop(ex); }
@@ -195,8 +212,13 @@ internal sealed unsafe class ShoulderView : IDisposable
             if (processingWheel)
             {
                 processingWheel = false;
-                try { if (Active && InWorld() && owner->mode == 1) UpdateDistance(wheel: true); }
+                try { if (Active && InWorld() && owner->mode == 1) UpdateDistance(wheel); }
                 catch (Exception ex) { Stop(ex); }
+            }
+            else if (thirdPersonStart is { } start && owner->mode == 1 && !Active && ValidZoomBounds())
+            {
+                var step = ShoulderZoom.Travel(camera->Distance - start, wheel, Config.ThirdPersonWheelStep);
+                camera->Distance = Math.Clamp(start + step, camera->MinDistance, camera->MaxDistance);
             }
         }
     }
@@ -204,18 +226,21 @@ internal sealed unsafe class ShoulderView : IDisposable
     private void UpdateCamera(Camera* camera)
     {
         var fov = default(CameraValueOverride);
-        if ((GameCamera*)camera == owner && Active && owner->mode == 1)
+        if ((GameCamera*)camera == owner && owner->mode == 1 && !Failed && (Active || Config.ThirdPersonFovEnabled))
         {
             try
             {
-                ReturnFreeLook();
-                if (InWorld() && Service.ObjectTable.LocalPlayer!.Address == actor &&
+                if (Active) ReturnFreeLook();
+                if (InWorld() && (!Active || Service.ObjectTable.LocalPlayer!.Address == actor) &&
                     ShoulderLens.Valid(camera->FoV, camera->MinFoV, camera->MaxFoV))
                 {
                     // Update consumes FoV as the target of the native lens
                     // interpolation. Keep the optical zoom value for UpdateState.
-                    var weight = UpdateGlideWeight();
-                    fov.Apply(ref camera->FoV, ShoulderLens.Widen(camera->MaxFoV, weight, Config.ShoulderGlideFovDegrees));
+                    var lens = Active
+                        ? ShoulderLens.BaseFov(camera->MaxFoV, Profile.FovEnabled, Profile.FovDegrees)
+                        : ShoulderLens.BaseFov(camera->FoV, Config.ThirdPersonFovEnabled, Config.ThirdPersonFovDegrees);
+                    if (Active) lens = ShoulderLens.Widen(lens, UpdateGlideWeight(), Config.ShoulderGlideFovDegrees);
+                    fov.Apply(ref camera->FoV, lens);
                 }
             }
             catch (Exception ex) { Stop(ex); }
@@ -407,7 +432,7 @@ internal sealed unsafe class ShoulderView : IDisposable
 
         // The orbit can advance after the pivot query. Complete just that
         // step before display, provided both ends and the new sightline are clear.
-        var depth = zoomMotion.Sample(in *(Camera*)camera, combatOffset.Z + speedZoom.Offset);
+        var depth = zoomMotion.Sample(in *(Camera*)camera, zoom.FramingTarget);
         var travel = sample.Framing.RemainingTravel(sample.Travel, depth, sample.Yaw, blend);
         if (travel.LengthSquared() <= 1e-10f || Obstructed(*eye, travel) ||
             Obstructed(*lookAt, travel) || Obstructed(*lookAt + travel, *eye - *lookAt)) return;
@@ -446,21 +471,22 @@ internal sealed unsafe class ShoulderView : IDisposable
         blend = ShoulderRig.EntryBlend(entryTime, ShoulderRig.DefaultEntryTime);
         zoom.Begin(originalDistance, Profile.Distance);
         UpdateDistance();
+        zoomMotion.Sample(in *(Camera*)owner, zoom.FramingTarget);
         rig.Reset();
     }
 
-    private void UpdateDistance(bool wheel = false)
+    private void UpdateDistance(int? wheel = null)
     {
-        if (!ValidZoomBounds()) return;
+        if (processingWheel || !ValidZoomBounds()) return;
         var profile = Profile;
         var distanceOffset = combatOffset.Z + speedZoom.Offset;
         var path = profile.Path;
-        if (!processingWheel)
-        {
-            ShoulderZoom.ApplyFloor(ref orbitFloor, ref owner->minZoom, ShoulderZoom.PhysicalDistance(path.Start.Z, distanceOffset));
-        }
+        ShoulderZoom.ApplyFloor(ref orbitFloor, ref owner->minZoom, ShoulderZoom.PhysicalDistance(path.Start.Z, distanceOffset));
         var inputDistance = owner->currentZoom;
-        if (!wheel && !processingWheel)
+        var previousProgress = profile.PlanarProgress;
+        if (wheel.HasValue)
+            inputDistance = zoom.WheelInput(profile, inputDistance, wheel.Value);
+        else
         {
             if (inputDistance != zoom.LastWritten)
             {
@@ -478,7 +504,7 @@ internal sealed unsafe class ShoulderView : IDisposable
         }
         owner->currentZoom = zoom.Update(inputDistance, owner->minZoom, owner->maxZoom,
             path.Start.Z, path.End.Z, ShoulderRig.EntryBlend(zoomTime, ShoulderRig.DefaultEntryTime), distanceOffset);
-        if (profile.Distance == zoom.Selected) return;
+        if (profile.Distance == zoom.Selected && profile.PlanarProgress == previousProgress) return;
         profile.Distance = zoom.Selected;
         saveDistanceAt = Environment.TickCount64 + 450;
     }
@@ -574,6 +600,7 @@ internal sealed unsafe class ShoulderView : IDisposable
             var foot = Config.WalkingShoulder;
             var mounted = Config.MountedShoulder;
             float walkHeightCorrection = 0;
+            float motionDt = 0;
             if (framework != null)
             {
                 var root = player.Position;
@@ -582,6 +609,7 @@ internal sealed unsafe class ShoulderView : IDisposable
                 if (motionFrame != framework->FrameCounter)
                 {
                     motionFrame = framework->FrameCounter;
+                    motionDt = ShoulderRig.Bound(framework->FrameDeltaTime, 0, .25f, 0);
                     rig.Follow(root, framework->FrameDeltaTime,
                         float.Lerp(foot.Lag, mounted.Lag, mountWeight), float.Lerp(foot.MaxLag, mounted.MaxLag, mountWeight),
                         camera->currentHRotation, float.Lerp(foot.VerticalLagPercent, mounted.VerticalLagPercent, mountWeight),
@@ -604,14 +632,16 @@ internal sealed unsafe class ShoulderView : IDisposable
                 }
                 *position = Vector3.Lerp(*position, anchor, blend);
             }
-            var depth = zoomMotion.Sample(in *(Camera*)camera, combatOffset.Z + speedZoom.Offset);
-            var framing = new ShoulderFraming(foot.Path, mounted.Path, mountWeight);
+            var depth = zoomMotion.Sample(in *(Camera*)camera, zoom.FramingTarget);
+            var framing = riding
+                ? new ShoulderFraming(foot.Path, zoom.VisiblePath(mounted.Path, motionDt), mountWeight)
+                : new ShoulderFraming(zoom.VisiblePath(foot.Path, motionDt), mounted.Path, mountWeight);
             var start = framing.Start;
             var delta = framing.Travel(depth);
             var offset = blend * rig.Offset(camera->currentHRotation, start.X, start.Y,
                 delta + new Vector2(combatOffset.X, combatOffset.Y) + flight.Sway);
             offset.Y += blend * (1 - mountWeight) * walkHeightCorrection;
-            if (framework != null && finishPerspective != null && camera->interpolatedZoom != camera->currentZoom)
+            if (framework != null && finishPerspective != null && zoomMotion.Pending)
                 pendingZoom = (framework->FrameCounter, framing, delta, camera->currentHRotation);
             var length = offset.Length();
             if (length < 0.0001f) return;

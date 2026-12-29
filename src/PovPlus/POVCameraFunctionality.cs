@@ -176,8 +176,9 @@ public static class POVCameraFunctionality
         UpdateNearPlane();
         if (world)
         {
-            settings.Fov.Apply(ref HypostasisCamera->currentFoV, ref HypostasisCamera->minFoV, ref HypostasisCamera->maxFoV,
-                Plugin.P.Configuration.Setting_FOV);
+            if (HypostasisCamera->mode != 1 || !Plugin.P.Configuration.ThirdPersonFovEnabled)
+                settings.Fov.Apply(ref HypostasisCamera->currentFoV, ref HypostasisCamera->minFoV, ref HypostasisCamera->maxFoV,
+                    Plugin.P.Configuration.Setting_FOV);
             if (speedFovActive) ApplySpeedFov(HypostasisCamera, localPlayer, speedFovLimit);
         }
         else HypostasisCamera->minFoV = Plugin.P.Configuration.Setting_FOV;
@@ -450,8 +451,11 @@ public static class POVCameraFunctionality
         // Third-person viewpoint binding can keep POV enabled across the switch.
         if (POVEnabled && RuntimeCameraMatches() && !FirstPersonInputActive())
         {
-            RestoreWorldPitchRange(Common.CameraManager->worldCamera);
+            var camera = Common.CameraManager->worldCamera;
+            RestoreWorldPitchRange(camera);
             FirstPersonLimits.Reset();
+            if (camera->mode == 1 && Plugin.P.Configuration.ThirdPersonFovEnabled)
+                worldOverrides.Fov.Restore(ref camera->currentFoV, ref camera->minFoV, ref camera->maxFoV);
         }
         if (!FirstPersonViewActive()) RestoreNearPlane();
         if (speedFovActor != 0 && RuntimeCameraMatches())
